@@ -80,81 +80,141 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   }
 
   // Appearance properties are exposed in the App Inventor Designer.
+  @SimpleProperty(description = "Valore corrente di BoardColor.")
+  public int BoardColor() { return boardColor; }
+
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFBBADA0")
   @SimpleProperty(description = "Colore di fondo della griglia.")
   public void BoardColor(int color) { boardColor = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Valore corrente di EmptyCellColor.")
+  public int EmptyCellColor() { return emptyCellColor; }
 
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFCDC1B4")
   @SimpleProperty(description = "Colore delle celle vuote.")
   public void EmptyCellColor(int color) { emptyCellColor = color; drawBoardInternal(); }
 
+  @SimpleProperty(description = "Valore corrente di DarkTextColor.")
+  public int DarkTextColor() { return darkTextColor; }
+
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFF776E65")
   @SimpleProperty(description = "Colore del testo sulle tessere chiare.")
   public void DarkTextColor(int color) { darkTextColor = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Valore corrente di LightTextColor.")
+  public int LightTextColor() { return lightTextColor; }
 
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFF9F6F2")
   @SimpleProperty(description = "Colore del testo sulle tessere scure.")
   public void LightTextColor(int color) { lightTextColor = color; drawBoardInternal(); }
 
+  @SimpleProperty(description = "Valore corrente di Tile2Color.")
+  public int Tile2Color() { return tileColors[0]; }
+
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFEEE4DA")
   @SimpleProperty(description = "Colore della tessera 2.")
   public void Tile2Color(int color) { tileColors[0] = color; drawBoardInternal(); }
 
-  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFED E0C8")
+  @SimpleProperty(description = "Valore corrente di Tile4Color.")
+  public int Tile4Color() { return tileColors[1]; }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFE0C8")
   @SimpleProperty(description = "Colore della tessera 4.")
   public void Tile4Color(int color) { tileColors[1] = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Valore corrente di Tile8Color.")
+  public int Tile8Color() { return tileColors[2]; }
 
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFF2B179")
   @SimpleProperty(description = "Colore della tessera 8.")
   public void Tile8Color(int color) { tileColors[2] = color; drawBoardInternal(); }
 
+  @SimpleProperty(description = "Valore corrente di Tile16Color.")
+  public int Tile16Color() { return tileColors[3]; }
+
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFF59563")
   @SimpleProperty(description = "Colore della tessera 16.")
   public void Tile16Color(int color) { tileColors[3] = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Valore corrente di Tile32Color.")
+  public int Tile32Color() { return tileColors[4]; }
 
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFF67C5F")
   @SimpleProperty(description = "Colore della tessera 32.")
   public void Tile32Color(int color) { tileColors[4] = color; drawBoardInternal(); }
 
+  @SimpleProperty(description = "Valore corrente di Tile64Color.")
+  public int Tile64Color() { return tileColors[5]; }
+
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFF65E3B")
   @SimpleProperty(description = "Colore della tessera 64.")
   public void Tile64Color(int color) { tileColors[5] = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Valore corrente di Tile128Color.")
+  public int Tile128Color() { return tileColors[6]; }
 
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFEDCF72")
   @SimpleProperty(description = "Colore della tessera 128.")
   public void Tile128Color(int color) { tileColors[6] = color; drawBoardInternal(); }
 
+  @SimpleProperty(description = "Valore corrente di Tile256Color.")
+  public int Tile256Color() { return tileColors[7]; }
+
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFEDCC61")
   @SimpleProperty(description = "Colore della tessera 256.")
   public void Tile256Color(int color) { tileColors[7] = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Valore corrente di Tile512Color.")
+  public int Tile512Color() { return tileColors[8]; }
 
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFEDC850")
   @SimpleProperty(description = "Colore della tessera 512.")
   public void Tile512Color(int color) { tileColors[8] = color; drawBoardInternal(); }
 
+  @SimpleProperty(description = "Valore corrente di Tile1024Color.")
+  public int Tile1024Color() { return tileColors[9]; }
+
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFEDC53F")
   @SimpleProperty(description = "Colore della tessera 1024.")
   public void Tile1024Color(int color) { tileColors[9] = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Valore corrente di Tile2048Color.")
+  public int Tile2048Color() { return tileColors[10]; }
 
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFF3C3A32")
   @SimpleProperty(description = "Colore delle tessere 2048 e superiori.")
   public void Tile2048Color(int color) { tileColors[10] = color; drawBoardInternal(); }
 
+  @SimpleProperty(description = "Valore corrente di CornerRadius.")
+  public float CornerRadius() { return cornerRadius; }
+
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_FLOAT, defaultValue = "0.075")
   @SimpleProperty(description = "Raggio degli angoli delle celle, espresso come frazione del lato della cella.")
   public void CornerRadius(float value) { cornerRadius = clamp(value, 0f, 0.45f); drawBoardInternal(); }
+
+  @SimpleProperty(description = "Valore corrente di CellSpacing.")
+  public float CellSpacing() { return cellSpacing; }
 
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_FLOAT, defaultValue = "0.018")
   @SimpleProperty(description = "Spazio tra le celle, espresso come frazione del lato della griglia.")
   public void CellSpacing(float value) { cellSpacing = clamp(value, 0f, 0.08f); drawBoardInternal(); }
 
+  @SimpleProperty(description = "Valore corrente di BoardPadding.")
+  public float BoardPadding() { return boardPadding; }
+
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_FLOAT, defaultValue = "0.025")
   @SimpleProperty(description = "Margine esterno della griglia, espresso come frazione del Canvas.")
   public void BoardPadding(float value) { boardPadding = clamp(value, 0f, 0.20f); drawBoardInternal(); }
 
+  @SimpleProperty(description = "Valore corrente di FontSizeScale.")
+  public float FontSizeScale() { return fontSizeScale; }
+
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_FLOAT, defaultValue = "1.0")
   @SimpleProperty(description = "Moltiplicatore della dimensione dei numeri.")
   public void FontSizeScale(float value) { fontSizeScale = clamp(value, 0.5f, 1.8f); drawBoardInternal(); }
+
+  @SimpleProperty(description = "Valore corrente di FontBold.")
+  public boolean FontBold() { return fontBold; }
 
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_BOOLEAN, defaultValue = "True")
   @SimpleProperty(description = "Mostra i numeri in grassetto.")
