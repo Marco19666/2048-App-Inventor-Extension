@@ -43,7 +43,8 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
       Color.rgb(246, 124, 95), Color.rgb(246, 94, 59),
       Color.rgb(237, 207, 114), Color.rgb(237, 204, 97),
       Color.rgb(237, 200, 80), Color.rgb(237, 197, 63),
-      Color.rgb(60, 58, 50)
+      Color.rgb(60, 58, 50), Color.rgb(45, 80, 110),
+      Color.rgb(35, 115, 125), Color.rgb(70, 55, 120)
   };
   private float cornerRadius = 0.075f;
   private float cellSpacing = 0.018f;
@@ -184,6 +185,27 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFF3C3A32")
   @SimpleProperty(description = "Colore delle tessere 2048 e superiori.")
   public void Tile2048Color(int color) { tileColors[10] = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Valore corrente di Tile4096Color.")
+  public int Tile4096Color() { return tileColors[11]; }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFF2D506E")
+  @SimpleProperty(description = "Colore della tessera 4096.")
+  public void Tile4096Color(int color) { tileColors[11] = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Valore corrente di Tile8192Color.")
+  public int Tile8192Color() { return tileColors[12]; }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFF23737D")
+  @SimpleProperty(description = "Colore della tessera 8192.")
+  public void Tile8192Color(int color) { tileColors[12] = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Valore corrente di Tile16384Color.")
+  public int Tile16384Color() { return tileColors[13]; }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFF463778")
+  @SimpleProperty(description = "Colore della tessera 16384.")
+  public void Tile16384Color(int color) { tileColors[13] = color; drawBoardInternal(); }
 
   @SimpleProperty(description = "Valore corrente di CornerRadius.")
   public float CornerRadius() { return cornerRadius; }
@@ -414,7 +436,6 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
           float fontSize = cellSide * (digits >= 5 ? 0.27f : digits == 4 ? 0.32f : digits == 3 ? 0.39f : 0.46f) * fontSizeScale;
           boardCanvas.FontSize(fontSize);
           boardCanvas.TextAlignment(Component.ALIGNMENT_CENTER);
-          boardCanvas.FontTypeface(fontTypeface);
           boardCanvas.PaintColor(value <= 4 ? darkTextColor : lightTextColor);
           float baseline = y1 + cellSide * 0.5f + fontSize * 0.34f;
           boardCanvas.DrawText(String.valueOf(value), Math.round(x1 + cellSide / 2f), Math.round(baseline));
