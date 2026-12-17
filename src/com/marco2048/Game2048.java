@@ -1,9 +1,14 @@
 package com.marco2048;
 
+import android.graphics.Color;
+import android.view.MotionEvent;
+import android.view.View;
+
 import com.google.appinventor.components.annotations.Extension;
 import com.google.appinventor.components.annotations.SimpleEvent;
 import com.google.appinventor.components.annotations.SimpleFunction;
 import com.google.appinventor.components.runtime.AndroidNonvisibleComponent;
+import com.google.appinventor.components.runtime.Canvas;
 import com.google.appinventor.components.runtime.Component;
 import com.google.appinventor.components.runtime.ComponentContainer;
 import com.google.appinventor.components.runtime.EventDispatcher;
@@ -11,18 +16,50 @@ import com.google.appinventor.components.runtime.util.OnInitializeListener;
 import com.google.appinventor.components.runtime.util.YailList;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
-/** Game logic for 2048. The grid is returned as 16 row-major values. */
-@Extension(description = "Logica del gioco 2048: nuova partita, mosse, punteggio e stato.")
+/**
+ * Game 2048 for MIT App Inventor.
+ *
+ * The extension owns the board rendering and swipe recognition. The Canvas
+ * is supplied once with SetCanvas; board sizing is recalculated from the
+ * Canvas bounds whenever its layout changes.
+ */
+@Extension(description = "Gioco 2048 completo: griglia responsive, disegno automatico, swipe, punteggio e stato.")
 public class Game2048 extends AndroidNonvisibleComponent implements Component, OnInitializeListener {
   private static final int SIZE = 4;
+  private static final int EMPTY_COLOR = Color.rgb(205, 193, 180);
+  private static final int BOARD_COLOR = Color.rgb(187, 173, 160);
+  private static final int TEXT_DARK = Color.rgb(119, 110, 101);
+  private static final int TEXT_LIGHT = Color.rgb(249, 246, 242);
+  private static final int[] TILE_COLORS = {
+      Color.rgb(238, 228, 218), Color.rgb(237, 224, 200),
+      Color.rgb(242, 177, 121), Color.rgb(245, 149, 99),
+      Color.rgb(246, 124, 95), Color.rgb(246, 94, 59),
+      Color.rgb(237, 207, 114), Color.rgb(237, 204, 97),
+      Color.rgb(237, 200, 80), Color.rgb(237, 197, 63),
+      Color.rgb(60, 58, 50)
+  };
+
   private final int[][] grid = new int[SIZE][SIZE];
   private final Random random = new Random();
   private int score = 0;
   private boolean won = false;
   private boolean gameOver = false;
+
+  private Canvas boardCanvas;
+  private View.OnLayoutChangeListener layoutListener;
+  private Canvas.ExtensionGestureDetector swipeDetector;
+  private float downX;
+  private float downY;
+  private boolean swipeHandled;
+  private float boardLeft;
+  private float boardTop;
+  private float boardSide;
+  private float cellSide;
+  private float density = 1f;
 
   public Game2048(ComponentContainer container) {
     super(container.$form());
@@ -34,10 +71,93 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
     NewGame();
   }
 
+  /** Connects the visible App Inventor Canvas. Call this once before DrawBoard. */
+  @SimpleFunction(description = "Collega il Canvas del Designer. Abilita disegno responsive e swipe automatici.")
+  public void SetCanvas(Canvas target) {
+    if (boardCanvas != null && layoutListener != null) {
+      boardCanvas.getView().removeOnLayoutChangeListener(layoutListener);
+    }
+    if (boardCanvas != null && swipeDetector != null) {
+      boardCanvas.removeCustomGestureDetector(swipeDetector);
+    }
+
+    boardCanvas = target;
+    layoutListener = null;
+    swipeDetector = null;
+    if (boardCanvas == null) return;
+
+    density = form.deviceDensity();
+    swipeDetector = new Canvas.ExtensionGestureDetector() {
+      @Override
+      public boolean onTouchEvent(MotionEvent event) {
+        if (event == null) return false;
+        float x = event.getX() / density;
+        float y = event.getY() / density;
+
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+          downX = x;
+          downY = y;
+          swipeHandled = false;
+          return false;
+        }
+
+        if (event.getActionMasked() == MotionEvent.ACTION_UP && !swipeHandled) {
+          float dx = x - downX;
+          float dy = y - downY;
+          float threshold = Math.max(24f, cellSide * 0.12f);
+          if (Math.max(Math.abs(dx), Math.abs(dy)) >= threshold) {
+            swipeHandled = true;
+            if (Math.abs(dx) > Math.abs(dy)) {
+              Move(dx > 0 ? "RIGHT" : "LEFT");
+            } else {
+              Move(dy > 0 ? "DOWN" : "UP");
+            }
+            return true;
+          }
+        }
+        if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+          swipeHandled = true;
+        }
+        return false;
+      }
+    };
+    boardCanvas.registerCustomGestureDetector(swipeDetector);
+
+    layoutListener = new View.OnLayoutChangeListener() {
+      @Override
+      public void onLayoutChange(View v, int left, int top, int right, int bottom,
+          int oldLeft, int oldTop, int oldRight, int oldBottom) {
+        if (right != oldRight || bottom != oldBottom || left != oldLeft || top != oldTop) {
+          density = form.deviceDensity();
+          drawBoardInternal();
+        }
+      }
+    };
+    boardCanvas.getView().addOnLayoutChangeListener(layoutListener);
+    boardCanvas.getView().post(new Runnable() {
+      @Override
+      public void run() {
+        drawBoardInternal();
+      }
+    });
+  }
+
+  /** Draws the 4x4 board. Responsiveness is automatic; no setting is required. */
+  @SimpleFunction(description = "Disegna la griglia 4x4 responsive, centrata e adattata automaticamente al Canvas.")
+  public void DrawBoard() {
+    drawBoardInternal();
+  }
+
+  /** Redraws all tiles and values after a move. */
+  @SimpleFunction(description = "Aggiorna automaticamente caselle, numeri e colori sul Canvas.")
+  public void UpdateBoard() {
+    drawBoardInternal();
+  }
+
   @SimpleFunction(description = "Avvia una nuova partita e genera due tessere.")
   public void NewGame() {
     for (int r = 0; r < SIZE; r++) {
-      for (int c = 0; c < SIZE; c++) grid[r][c] = 0;
+      Arrays.fill(grid[r], 0);
     }
     score = 0;
     won = false;
@@ -61,8 +181,8 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
         int r = (dir.equals("UP") || dir.equals("DOWN")) ? i : line;
         int c = (dir.equals("UP") || dir.equals("DOWN")) ? line : i;
         if (dir.equals("RIGHT") || dir.equals("DOWN")) {
-          r = (dir.equals("DOWN")) ? SIZE - 1 - i : line;
-          c = (dir.equals("RIGHT")) ? SIZE - 1 - i : line;
+          r = dir.equals("DOWN") ? SIZE - 1 - i : line;
+          c = dir.equals("RIGHT") ? SIZE - 1 - i : line;
         }
         values[i] = grid[r][c];
       }
@@ -71,8 +191,8 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
         int r = (dir.equals("UP") || dir.equals("DOWN")) ? i : line;
         int c = (dir.equals("UP") || dir.equals("DOWN")) ? line : i;
         if (dir.equals("RIGHT") || dir.equals("DOWN")) {
-          r = (dir.equals("DOWN")) ? SIZE - 1 - i : line;
-          c = (dir.equals("RIGHT")) ? SIZE - 1 - i : line;
+          r = dir.equals("DOWN") ? SIZE - 1 - i : line;
+          c = dir.equals("RIGHT") ? SIZE - 1 - i : line;
         }
         grid[r][c] = merged[i];
       }
@@ -101,6 +221,69 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   @SimpleEvent(description = "Evento generato dopo l'inizializzazione o una mossa.")
   public void Updated(YailList cells, int currentScore, boolean ended, boolean victory) {
     EventDispatcher.dispatchEvent(this, "Updated", cells, currentScore, ended, victory);
+  }
+
+  private void drawBoardInternal() {
+    if (boardCanvas == null) return;
+    View view = boardCanvas.getView();
+    if (view == null || view.getWidth() <= 0 || view.getHeight() <= 0) return;
+
+    float w = view.getWidth() / density;
+    float h = view.getHeight() / density;
+    float side = Math.min(w, h);
+    float outerPad = Math.max(4f, side * 0.025f);
+    boardSide = side - outerPad * 2f;
+    if (boardSide <= 0) return;
+
+    boardLeft = (w - boardSide) / 2f;
+    boardTop = (h - boardSide) / 2f;
+    float gap = Math.max(3f, boardSide * 0.018f);
+    cellSide = (boardSide - gap * 5f) / 4f;
+    if (cellSide <= 0) return;
+
+    boardCanvas.Clear();
+    drawRect(boardLeft, boardTop, boardLeft + boardSide, boardTop + boardSide, BOARD_COLOR);
+    for (int r = 0; r < SIZE; r++) {
+      for (int c = 0; c < SIZE; c++) {
+        float x1 = boardLeft + gap + c * (cellSide + gap);
+        float y1 = boardTop + gap + r * (cellSide + gap);
+        float x2 = x1 + cellSide;
+        float y2 = y1 + cellSide;
+        int value = grid[r][c];
+        drawRect(x1, y1, x2, y2, tileColor(value));
+        if (value != 0) {
+          int digits = String.valueOf(value).length();
+          float fontSize = cellSide * (digits >= 5 ? 0.27f : digits == 4 ? 0.32f : digits == 3 ? 0.39f : 0.46f);
+          boardCanvas.FontSize(fontSize);
+          boardCanvas.TextAlignment(Component.ALIGNMENT_CENTER);
+          boardCanvas.PaintColor(value <= 4 ? TEXT_DARK : TEXT_LIGHT);
+          float baseline = y1 + cellSide * 0.5f + fontSize * 0.34f;
+          boardCanvas.DrawText(String.valueOf(value), Math.round(x1 + cellSide / 2f), Math.round(baseline));
+        }
+      }
+    }
+  }
+
+  private void drawRect(float left, float top, float right, float bottom, int color) {
+    boardCanvas.PaintColor(color);
+    YailList points = YailList.makeList(Arrays.asList(
+        YailList.makeList(new Object[]{left, top}),
+        YailList.makeList(new Object[]{right, top}),
+        YailList.makeList(new Object[]{right, bottom}),
+        YailList.makeList(new Object[]{left, bottom})
+    ));
+    boardCanvas.DrawShape(points, true);
+  }
+
+  private int tileColor(int value) {
+    if (value == 0) return EMPTY_COLOR;
+    int index = 0;
+    int n = value;
+    while (n > 2 && index < TILE_COLORS.length - 1) {
+      n >>= 1;
+      index++;
+    }
+    return TILE_COLORS[Math.min(index, TILE_COLORS.length - 1)];
   }
 
   private int[] mergeLine(int[] input) {
@@ -143,6 +326,7 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
       }
     }
     Updated(GetGrid(), score, gameOver, won);
+    drawBoardInternal();
   }
 
   private int[][] copyGrid() {
