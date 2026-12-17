@@ -2,7 +2,7 @@
 
 Estensione non-visibile per gestire la logica del gioco **2048** in MIT App Inventor.
 
-> **Stato:** è presente il sorgente Java. Non è ancora pubblicato un file compilato `.aix`. Il sorgente da solo non può essere importato in App Inventor: occorre compilarlo con la toolchain per le estensioni App Inventor.
+> **Stato:** il repository include il sorgente Java e la build automatica con Rush 2. Ogni push che modifica il progetto avvia la compilazione e carica il file `.aix` come artefatto GitHub Actions. Il file compilato sarà disponibile dopo il completamento della prima build.
 
 ## Funzioni
 
@@ -16,20 +16,22 @@ Estensione non-visibile per gestire la logica del gioco **2048** in MIT App Inve
 | `HasWon()` | Indica se è stata raggiunta una tessera di valore 2048 o superiore. |
 | Evento `Updated` | Comunica celle, punteggio, game-over e vittoria dopo ogni aggiornamento. |
 
-## Sorgente
+## Build
 
-Il file principale si trova in:
+La compilazione usa [Rush 2](https://github.com/shreyashsaitwal/rush-cli), toolchain per estensioni MIT App Inventor.
 
-`src/com/marco2048/Game2048.java`
+- La build si avvia automaticamente dopo un push o una pull request.
+- Per avviarla manualmente: aprire **Actions → Build → Run workflow**.
+- Il file `.aix` è pubblicato nella sezione **Artifacts** della relativa esecuzione.
+- Per importarlo: in App Inventor aprire **Extensions → Import extension** e selezionare il file `.aix`.
 
 ## Utilizzo previsto in App Inventor
 
-1. Compilare il sorgente con una toolchain compatibile con le estensioni MIT App Inventor.
-2. Importare il file `.aix` generato in **Extensions**.
-3. Aggiungere il componente non-visibile `Game2048) al progetto.
-4. Chiamare `NewGame` per iniziare.
-5. Collegare i pulsanti direzionali a `Move("LEFT")`, `Move("RIGHT")`, `Move("UP")` e `Move("DOWN")`.
-6. Usare l'evento `Updated` per aggiornare la grafica della griglia.
+1. Importare il file `.aix` generato in **Extensions**.
+2. Aggiungere il componente non-visibile `Game2048` al progetto.
+3. Chiamare `NewGame` per iniziare.
+4. Collegare i pulsanti direzionali a `Move("LEFT")`, `Move("RIGHT")`, `Move("UP")` e `Move("DOWN")`.
+5. Usare l'evento `Updated` per aggiornare la grafica della griglia.
 
 ## Nota
 
