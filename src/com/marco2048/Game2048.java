@@ -50,7 +50,6 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   private float cellSpacing = 0.018f;
   private float boardPadding = 0.025f;
   private float fontSizeScale = 1.0f;
-  private String fontTypeface = "sans serif";
 
   private final int[][] grid = new int[SIZE][SIZE];
   private final Random random = new Random();
@@ -234,15 +233,6 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_FLOAT, defaultValue = "1.0")
   @SimpleProperty(description = "Moltiplicatore della dimensione dei numeri.")
   public void FontSizeScale(float value) { fontSizeScale = clamp(value, 0.5f, 1.8f); drawBoardInternal(); }
-
-  @SimpleProperty(description = "Carattere tipografico usato per i numeri.")
-  public String FontTypeface() { return fontTypeface; }
-
-  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_STRING, defaultValue = "sans serif")
-  @SimpleProperty(description = "Tipo di carattere: sans serif, serif oppure monospace.")
-  public void FontTypeface(String value) {
-    if (value != null && !value.trim().isEmpty()) { fontTypeface = value.trim(); drawBoardInternal(); }
-  }
 
   @SimpleFunction(description = "Ridisegna la griglia applicando tutte le proprietà grafiche correnti.")
   public void RefreshStyle() { drawBoardInternal(); }
