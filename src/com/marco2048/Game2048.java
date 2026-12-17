@@ -250,7 +250,7 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
         float x2 = x1 + cellSide;
         float y2 = y1 + cellSide;
         int value = grid[r][c];
-        drawRect(x1, y1, x2, y2, tileColor(value));
+        drawRoundedRect(x1, y1, x2, y2, Math.max(3f, cellSide * 0.075f), tileColor(value));
         if (value != 0) {
           int digits = String.valueOf(value).length();
           float fontSize = cellSide * (digits >= 5 ? 0.27f : digits == 4 ? 0.32f : digits == 3 ? 0.39f : 0.46f);
@@ -262,6 +262,23 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
         }
       }
     }
+  }
+
+  /** Draws a rounded rectangle using Canvas primitives supported by App Inventor. */
+  private void drawRoundedRect(float left, float top, float right, float bottom, float radius, int color) {
+    float r = Math.max(0f, Math.min(radius, Math.min((right - left) / 2f, (bottom - top) / 2f)));
+    if (r <= 0f) {
+      drawRect(left, top, right, bottom, color);
+      return;
+    }
+    // Two rectangles form the central cross; four circles create the rounded corners.
+    drawRect(left + r, top, right - r, bottom, color);
+    drawRect(left, top + r, right, bottom - r, color);
+    boardCanvas.PaintColor(color);
+    boardCanvas.DrawCircle(Math.round(left + r), Math.round(top + r), r, true);
+    boardCanvas.DrawCircle(Math.round(right - r), Math.round(top + r), r, true);
+    boardCanvas.DrawCircle(Math.round(left + r), Math.round(bottom - r), r, true);
+    boardCanvas.DrawCircle(Math.round(right - r), Math.round(bottom - r), r, true);
   }
 
   private void drawRect(float left, float top, float right, float bottom, int color) {
