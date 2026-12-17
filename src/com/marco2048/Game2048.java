@@ -1,31 +1,22 @@
 package com.marco2048;
 
-import com.google.appinventor.components.annotations.DesignerComponent;
+import com.google.appinventor.components.annotations.Extension;
 import com.google.appinventor.components.annotations.SimpleEvent;
 import com.google.appinventor.components.annotations.SimpleFunction;
-import com.google.appinventor.components.annotations.SimpleObject;
-import com.google.appinventor.components.common.ComponentCategory;
 import com.google.appinventor.components.runtime.AndroidNonvisibleComponent;
 import com.google.appinventor.components.runtime.Component;
+import com.google.appinventor.components.runtime.ComponentContainer;
 import com.google.appinventor.components.runtime.EventDispatcher;
-import com.google.appinventor.components.runtime.Form;
+import com.google.appinventor.components.runtime.util.OnInitializeListener;
 import com.google.appinventor.components.runtime.util.YailList;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/**
- * Game logic for 2048. The grid is returned as 16 row-major values.
- */
-@DesignerComponent(
-    version = 1,
-    description = "Logica del gioco 2048: nuova partita, mosse, punteggio e stato.",
-    category = ComponentCategory.EXTENSION,
-    nonVisible = true,
-    iconName = "images/extension.png")
-@SimpleObject(external = true)
-public class Game2048 extends AndroidNonvisibleComponent implements Component {
+/** Game logic for 2048. The grid is returned as 16 row-major values. */
+@Extension(description = "Logica del gioco 2048: nuova partita, mosse, punteggio e stato.")
+public class Game2048 extends AndroidNonvisibleComponent implements Component, OnInitializeListener {
   private static final int SIZE = 4;
   private final int[][] grid = new int[SIZE][SIZE];
   private final Random random = new Random();
@@ -33,8 +24,13 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component {
   private boolean won = false;
   private boolean gameOver = false;
 
-  public Game2048(Form form) {
-    super(form);
+  public Game2048(ComponentContainer container) {
+    super(container.$form());
+    form.registerForOnInitialize(this);
+  }
+
+  @Override
+  public void onInitialize() {
     NewGame();
   }
 
@@ -70,7 +66,6 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component {
         }
         values[i] = grid[r][c];
       }
-
       int[] merged = mergeLine(values);
       for (int i = 0; i < SIZE; i++) {
         int r = (dir.equals("UP") || dir.equals("DOWN")) ? i : line;
@@ -82,7 +77,6 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component {
         grid[r][c] = merged[i];
       }
     }
-
     if (!sameGrid(before, grid)) addRandomTile();
     updateState();
   }
