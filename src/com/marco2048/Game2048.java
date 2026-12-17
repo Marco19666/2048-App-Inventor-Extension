@@ -5,6 +5,9 @@ import android.view.MotionEvent;
 import android.view.View;
 
 import com.google.appinventor.components.annotations.Extension;
+import com.google.appinventor.components.annotations.DesignerProperty;
+import com.google.appinventor.components.annotations.SimpleProperty;
+import com.google.appinventor.components.common.PropertyTypeConstants;
 import com.google.appinventor.components.annotations.SimpleEvent;
 import com.google.appinventor.components.annotations.SimpleFunction;
 import com.google.appinventor.components.runtime.AndroidNonvisibleComponent;
@@ -30,11 +33,11 @@ import java.util.Random;
 @Extension(description = "Gioco 2048 completo: griglia responsive, disegno automatico, swipe, punteggio e stato.")
 public class Game2048 extends AndroidNonvisibleComponent implements Component, OnInitializeListener {
   private static final int SIZE = 4;
-  private static final int EMPTY_COLOR = Color.rgb(205, 193, 180);
-  private static final int BOARD_COLOR = Color.rgb(187, 173, 160);
-  private static final int TEXT_DARK = Color.rgb(119, 110, 101);
-  private static final int TEXT_LIGHT = Color.rgb(249, 246, 242);
-  private static final int[] TILE_COLORS = {
+  private int emptyCellColor = Color.rgb(205, 193, 180);
+  private int boardColor = Color.rgb(187, 173, 160);
+  private int darkTextColor = Color.rgb(119, 110, 101);
+  private int lightTextColor = Color.rgb(249, 246, 242);
+  private final int[] tileColors = {
       Color.rgb(238, 228, 218), Color.rgb(237, 224, 200),
       Color.rgb(242, 177, 121), Color.rgb(245, 149, 99),
       Color.rgb(246, 124, 95), Color.rgb(246, 94, 59),
@@ -42,6 +45,11 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
       Color.rgb(237, 200, 80), Color.rgb(237, 197, 63),
       Color.rgb(60, 58, 50)
   };
+  private float cornerRadius = 0.075f;
+  private float cellSpacing = 0.018f;
+  private float boardPadding = 0.025f;
+  private float fontSizeScale = 1.0f;
+  private boolean fontBold = true;
 
   private final int[][] grid = new int[SIZE][SIZE];
   private final Random random = new Random();
@@ -69,6 +77,94 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   @Override
   public void onInitialize() {
     NewGame();
+  }
+
+  // Appearance properties are exposed in the App Inventor Designer.
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFBBADA0")
+  @SimpleProperty(description = "Colore di fondo della griglia.")
+  public void BoardColor(int color) { boardColor = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFCDC1B4")
+  @SimpleProperty(description = "Colore delle celle vuote.")
+  public void EmptyCellColor(int color) { emptyCellColor = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFF776E65")
+  @SimpleProperty(description = "Colore del testo sulle tessere chiare.")
+  public void DarkTextColor(int color) { darkTextColor = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFF9F6F2")
+  @SimpleProperty(description = "Colore del testo sulle tessere scure.")
+  public void LightTextColor(int color) { lightTextColor = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFEEE4DA")
+  @SimpleProperty(description = "Colore della tessera 2.")
+  public void Tile2Color(int color) { tileColors[0] = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFED E0C8")
+  @SimpleProperty(description = "Colore della tessera 4.")
+  public void Tile4Color(int color) { tileColors[1] = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFF2B179")
+  @SimpleProperty(description = "Colore della tessera 8.")
+  public void Tile8Color(int color) { tileColors[2] = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFF59563")
+  @SimpleProperty(description = "Colore della tessera 16.")
+  public void Tile16Color(int color) { tileColors[3] = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFF67C5F")
+  @SimpleProperty(description = "Colore della tessera 32.")
+  public void Tile32Color(int color) { tileColors[4] = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFF65E3B")
+  @SimpleProperty(description = "Colore della tessera 64.")
+  public void Tile64Color(int color) { tileColors[5] = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFEDCF72")
+  @SimpleProperty(description = "Colore della tessera 128.")
+  public void Tile128Color(int color) { tileColors[6] = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFEDCC61")
+  @SimpleProperty(description = "Colore della tessera 256.")
+  public void Tile256Color(int color) { tileColors[7] = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFEDC850")
+  @SimpleProperty(description = "Colore della tessera 512.")
+  public void Tile512Color(int color) { tileColors[8] = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFEDC53F")
+  @SimpleProperty(description = "Colore della tessera 1024.")
+  public void Tile1024Color(int color) { tileColors[9] = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFF3C3A32")
+  @SimpleProperty(description = "Colore delle tessere 2048 e superiori.")
+  public void Tile2048Color(int color) { tileColors[10] = color; drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_FLOAT, defaultValue = "0.075")
+  @SimpleProperty(description = "Raggio degli angoli delle celle, espresso come frazione del lato della cella.")
+  public void CornerRadius(float value) { cornerRadius = clamp(value, 0f, 0.45f); drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_FLOAT, defaultValue = "0.018")
+  @SimpleProperty(description = "Spazio tra le celle, espresso come frazione del lato della griglia.")
+  public void CellSpacing(float value) { cellSpacing = clamp(value, 0f, 0.08f); drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_FLOAT, defaultValue = "0.025")
+  @SimpleProperty(description = "Margine esterno della griglia, espresso come frazione del Canvas.")
+  public void BoardPadding(float value) { boardPadding = clamp(value, 0f, 0.20f); drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_FLOAT, defaultValue = "1.0")
+  @SimpleProperty(description = "Moltiplicatore della dimensione dei numeri.")
+  public void FontSizeScale(float value) { fontSizeScale = clamp(value, 0.5f, 1.8f); drawBoardInternal(); }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_BOOLEAN, defaultValue = "True")
+  @SimpleProperty(description = "Mostra i numeri in grassetto.")
+  public void FontBold(boolean value) { fontBold = value; drawBoardInternal(); }
+
+  @SimpleFunction(description = "Ridisegna la griglia applicando tutte le proprietà grafiche correnti.")
+  public void RefreshStyle() { drawBoardInternal(); }
+
+  private float clamp(float value, float min, float max) {
+    return Math.max(min, Math.min(max, value));
   }
 
   /** Connects the visible App Inventor Canvas. Call this once before DrawBoard. */
@@ -231,13 +327,13 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
     float w = view.getWidth() / density;
     float h = view.getHeight() / density;
     float side = Math.min(w, h);
-    float outerPad = Math.max(4f, side * 0.025f);
+    float outerPad = Math.max(0f, side * boardPadding);
     boardSide = side - outerPad * 2f;
     if (boardSide <= 0) return;
 
     boardLeft = (w - boardSide) / 2f;
     boardTop = (h - boardSide) / 2f;
-    float gap = Math.max(3f, boardSide * 0.018f);
+    float gap = boardSide * cellSpacing;
     cellSide = (boardSide - gap * 5f) / 4f;
     if (cellSide <= 0) return;
 
@@ -250,13 +346,14 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
         float x2 = x1 + cellSide;
         float y2 = y1 + cellSide;
         int value = grid[r][c];
-        drawRoundedRect(x1, y1, x2, y2, Math.max(3f, cellSide * 0.075f), tileColor(value));
+        drawRoundedRect(x1, y1, x2, y2, cellSide * cornerRadius, tileColor(value));
         if (value != 0) {
           int digits = String.valueOf(value).length();
-          float fontSize = cellSide * (digits >= 5 ? 0.27f : digits == 4 ? 0.32f : digits == 3 ? 0.39f : 0.46f);
+          float fontSize = cellSide * (digits >= 5 ? 0.27f : digits == 4 ? 0.32f : digits == 3 ? 0.39f : 0.46f) * fontSizeScale;
           boardCanvas.FontSize(fontSize);
           boardCanvas.TextAlignment(Component.ALIGNMENT_CENTER);
-          boardCanvas.PaintColor(value <= 4 ? TEXT_DARK : TEXT_LIGHT);
+          boardCanvas.FontBold(fontBold);
+          boardCanvas.PaintColor(value <= 4 ? darkTextColor : lightTextColor);
           float baseline = y1 + cellSide * 0.5f + fontSize * 0.34f;
           boardCanvas.DrawText(String.valueOf(value), Math.round(x1 + cellSide / 2f), Math.round(baseline));
         }
@@ -293,14 +390,14 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   }
 
   private int tileColor(int value) {
-    if (value == 0) return EMPTY_COLOR;
+    if (value == 0) return emptyCellColor;
     int index = 0;
     int n = value;
     while (n > 2 && index < TILE_COLORS.length - 1) {
       n >>= 1;
       index++;
     }
-    return TILE_COLORS[Math.min(index, TILE_COLORS.length - 1)];
+    return tileColors[Math.min(index, tileColors.length - 1)];
   }
 
   private int[] mergeLine(int[] input) {
