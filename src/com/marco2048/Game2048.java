@@ -118,7 +118,7 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   @SimpleProperty(description = "Valore corrente di Tile4Color.")
   public int Tile4Color() { return tileColors[1]; }
 
-  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFE0C8")
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFEDE0C8")
   @SimpleProperty(description = "Colore della tessera 4.")
   public void Tile4Color(int color) { tileColors[1] = color; drawBoardInternal(); }
 
