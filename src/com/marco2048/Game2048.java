@@ -49,7 +49,7 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   private float cellSpacing = 0.018f;
   private float boardPadding = 0.025f;
   private float fontSizeScale = 1.0f;
-  private boolean fontBold = true;
+  private String fontTypeface = "sans serif";
 
   private final int[][] grid = new int[SIZE][SIZE];
   private final Random random = new Random();
@@ -213,12 +213,14 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   @SimpleProperty(description = "Moltiplicatore della dimensione dei numeri.")
   public void FontSizeScale(float value) { fontSizeScale = clamp(value, 0.5f, 1.8f); drawBoardInternal(); }
 
-  @SimpleProperty(description = "Valore corrente di FontBold.")
-  public boolean FontBold() { return fontBold; }
+  @SimpleProperty(description = "Carattere tipografico usato per i numeri.")
+  public String FontTypeface() { return fontTypeface; }
 
-  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_BOOLEAN, defaultValue = "True")
-  @SimpleProperty(description = "Mostra i numeri in grassetto.")
-  public void FontBold(boolean value) { fontBold = value; drawBoardInternal(); }
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_STRING, defaultValue = "sans serif")
+  @SimpleProperty(description = "Tipo di carattere: sans serif, serif oppure monospace.")
+  public void FontTypeface(String value) {
+    if (value != null && !value.trim().isEmpty()) { fontTypeface = value.trim(); drawBoardInternal(); }
+  }
 
   @SimpleFunction(description = "Ridisegna la griglia applicando tutte le proprietà grafiche correnti.")
   public void RefreshStyle() { drawBoardInternal(); }
@@ -398,7 +400,7 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
     if (cellSide <= 0) return;
 
     boardCanvas.Clear();
-    drawRect(boardLeft, boardTop, boardLeft + boardSide, boardTop + boardSide, BOARD_COLOR);
+    drawRect(boardLeft, boardTop, boardLeft + boardSide, boardTop + boardSide, boardColor);
     for (int r = 0; r < SIZE; r++) {
       for (int c = 0; c < SIZE; c++) {
         float x1 = boardLeft + gap + c * (cellSide + gap);
@@ -412,7 +414,7 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
           float fontSize = cellSide * (digits >= 5 ? 0.27f : digits == 4 ? 0.32f : digits == 3 ? 0.39f : 0.46f) * fontSizeScale;
           boardCanvas.FontSize(fontSize);
           boardCanvas.TextAlignment(Component.ALIGNMENT_CENTER);
-          boardCanvas.FontBold(fontBold);
+          boardCanvas.FontTypeface(fontTypeface);
           boardCanvas.PaintColor(value <= 4 ? darkTextColor : lightTextColor);
           float baseline = y1 + cellSide * 0.5f + fontSize * 0.34f;
           boardCanvas.DrawText(String.valueOf(value), Math.round(x1 + cellSide / 2f), Math.round(baseline));
@@ -453,7 +455,7 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
     if (value == 0) return emptyCellColor;
     int index = 0;
     int n = value;
-    while (n > 2 && index < TILE_COLORS.length - 1) {
+    while (n > 2 && index < tileColors.length - 1) {
       n >>= 1;
       index++;
     }
