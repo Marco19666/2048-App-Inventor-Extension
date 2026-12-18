@@ -12,7 +12,6 @@ import com.google.appinventor.components.annotations.SimpleEvent;
 import com.google.appinventor.components.annotations.SimpleFunction;
 import com.google.appinventor.components.runtime.AndroidNonvisibleComponent;
 import com.google.appinventor.components.runtime.Canvas;
-import com.google.appinventor.components.runtime.TinyDB;
 import com.google.appinventor.components.runtime.Component;
 import com.google.appinventor.components.runtime.ComponentContainer;
 import com.google.appinventor.components.runtime.EventDispatcher;
@@ -21,7 +20,6 @@ import com.google.appinventor.components.runtime.util.YailList;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -52,6 +50,17 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   private float cellSpacing = 0.018f;
   private float boardPadding = 0.025f;
   private float fontSizeScale = 1.0f;
+
+  // High-score window is rendered over the existing game Canvas. Persistence
+  // remains entirely in the App Inventor blocks/TinyDB project.
+  private boolean highScoresVisible = false;
+  private final List<Integer> highScores = new ArrayList<>();
+  private int highlightedHighScore = -1;
+  private int highScorePanelColor = Color.rgb(250, 248, 239);
+  private int highScoreOverlayColor = Color.argb(160, 0, 0, 0);
+  private int highScoreTextColor = Color.rgb(119, 110, 101);
+  private int highScoreTitleColor = Color.rgb(60, 58, 50);
+  private int highScoreHighlightColor = Color.rgb(255, 209, 102);
 
   private final int[][] grid = new int[SIZE][SIZE];
   private final Random random = new Random();
@@ -418,58 +427,71 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
     EventDispatcher.dispatchEvent(this, "Updated", cells, currentScore, ended, victory);
   }
 
-  /** Adds a score to a TinyDB-backed descending leaderboard and returns it. */
-  @SimpleFunction(description = "Aggiunge il punteggio alla classifica TinyDB, la ordina dal più alto e mantiene il numero massimo di record. Restituisce la lista aggiornata.")
-  public YailList AddHighScore(TinyDB database, int newScore, String tag, int maxEntries) {
-    if (database == null) return YailList.makeEmptyList();
-    String key = highScoreTag(tag);
-    List<Integer> scores = readHighScores(database, key);
-    if (newScore >= 0) scores.add(newScore);
-    Collections.sort(scores, Collections.reverseOrder());
-    int limit = Math.max(1, Math.min(100, maxEntries));
-    while (scores.size() > limit) scores.remove(scores.size() - 1);
-    YailList result = YailList.makeList(scores);
-    database.StoreValue(key, result);
-    return result;
-  }
-
-  /** Reads and returns the TinyDB-backed leaderboard in descending order. */
-  @SimpleFunction(description = "Legge la classifica da TinyDB e restituisce i punteggi ordinati dal più alto.")
-  public YailList GetHighScores(TinyDB database, String tag) {
-    if (database == null) return YailList.makeEmptyList();
-    List<Integer> scores = readHighScores(database, highScoreTag(tag));
-    Collections.sort(scores, Collections.reverseOrder());
-    return YailList.makeList(scores);
-  }
-
-  /** Clears only the selected leaderboard tag in TinyDB. */
-  @SimpleFunction(description = "Cancella la classifica associata al tag indicato in TinyDB.")
-  public void ClearHighScores(TinyDB database, String tag) {
-    if (database != null) database.ClearTag(highScoreTag(tag));
-  }
-
-  private String highScoreTag(String tag) {
-    return tag == null || tag.trim().length() == 0 ? "2048_HighScores" : tag.trim();
-  }
-
-  private List<Integer> readHighScores(TinyDB database, String tag) {
-    List<Integer> scores = new ArrayList<>();
-    Object stored = database.GetValue(tag, YailList.makeEmptyList());
-    if (stored instanceof YailList) {
-      YailList values = (YailList) stored;
-      for (int i = 0; i < values.size(); i++) {
-        Object value = values.get(i);
+  /**
+   * Displays the leaderboard supplied by the blocks. The list is expected
+   * to be sorted in descending order by the caller.
+   */
+  @SimpleFunction(description = "Mostra sul Canvas la finestra High Score usando la lista fornita dai blocchi (ordinata dal punteggio più alto). Evidenzia la prima riga uguale al punteggio indicato; usa -1 per non evidenziare.")
+  public void ShowHighScores(YailList scores, int highlightedScore) {
+    highScores.clear();
+    if (scores != null) {
+      for (int i = 0; i < scores.size(); i++) {
+        Object value = scores.get(i);
         try {
-          int score = value instanceof Number
+          int parsed = value instanceof Number
               ? ((Number) value).intValue() : Integer.parseInt(String.valueOf(value));
-          if (score >= 0) scores.add(score);
+          if (parsed >= 0) highScores.add(parsed);
         } catch (NumberFormatException ignored) {
-          // Ignore malformed entries while preserving valid scores.
+          // Ignore invalid values while keeping valid score entries.
         }
       }
     }
-    return scores;
+    highlightedHighScore = highlightedScore;
+    highScoresVisible = true;
+    drawBoardInternal();
   }
+
+  /** Hides the leaderboard window and redraws the current game board. */
+  @SimpleFunction(description = "Nasconde la finestra High Score e ridisegna la partita.")
+  public void HideHighScores() {
+    highScoresVisible = false;
+    drawBoardInternal();
+  }
+
+  @SimpleProperty(description = "Colore del pannello della finestra High Score.")
+  public int HighScorePanelColor() { return highScorePanelColor; }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFFAF8EF")
+  @SimpleProperty(description = "Colore del pannello High Score.")
+  public void HighScorePanelColor(int color) { highScorePanelColor = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Colore della sovrapposizione dietro la finestra High Score.")
+  public int HighScoreOverlayColor() { return highScoreOverlayColor; }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HA0000000")
+  @SimpleProperty(description = "Colore di sfondo semitrasparente della finestra High Score.")
+  public void HighScoreOverlayColor(int color) { highScoreOverlayColor = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Colore del testo delle righe High Score.")
+  public int HighScoreTextColor() { return highScoreTextColor; }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFF776E65")
+  @SimpleProperty(description = "Colore del testo della classifica.")
+  public void HighScoreTextColor(int color) { highScoreTextColor = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Colore del titolo High Score.")
+  public int HighScoreTitleColor() { return highScoreTitleColor; }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFF3C3A32")
+  @SimpleProperty(description = "Colore del titolo della finestra High Score.")
+  public void HighScoreTitleColor(int color) { highScoreTitleColor = color; drawBoardInternal(); }
+
+  @SimpleProperty(description = "Colore di evidenziazione del nuovo record.")
+  public int HighScoreHighlightColor() { return highScoreHighlightColor; }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_COLOR, defaultValue = "&HFFFFD166")
+  @SimpleProperty(description = "Colore della riga del nuovo record.")
+  public void HighScoreHighlightColor(int color) { highScoreHighlightColor = color; drawBoardInternal(); }
 
   private void drawBoardInternal() {
     if (boardCanvas == null) return;
@@ -510,6 +532,58 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
         }
       }
     }
+    if (highScoresVisible) drawHighScoresOverlay(w, h);
+  }
+
+  /** Draws the leaderboard window above the board, adapting to Canvas dimensions. */
+  private void drawHighScoresOverlay(float canvasWidth, float canvasHeight) {
+    drawRect(0f, 0f, canvasWidth, canvasHeight, highScoreOverlayColor);
+
+    float panelWidth = Math.min(canvasWidth * 0.90f, 420f);
+    float panelMaxHeight = canvasHeight * 0.90f;
+    float horizontalPadding = Math.max(12f, panelWidth * 0.08f);
+    float titleSize = Math.max(18f, Math.min(30f, canvasHeight * 0.055f));
+    float rowHeight = Math.max(25f, Math.min(42f, canvasHeight * 0.065f));
+    float headerHeight = Math.max(62f, titleSize * 2.2f);
+    float footerPadding = 16f;
+    int rowsToShow = highScores.size();
+    int maxRows = Math.max(0, (int) Math.floor((panelMaxHeight - headerHeight - footerPadding) / rowHeight));
+    rowsToShow = Math.min(rowsToShow, maxRows);
+    float panelHeight = Math.min(panelMaxHeight, headerHeight + rowsToShow * rowHeight + footerPadding);
+    panelHeight = Math.max(Math.min(panelMaxHeight, headerHeight + footerPadding), panelHeight);
+
+    float left = (canvasWidth - panelWidth) / 2f;
+    float top = (canvasHeight - panelHeight) / 2f;
+    drawRoundedRect(left, top, left + panelWidth, top + panelHeight,
+        Math.min(18f, panelWidth * 0.05f), highScorePanelColor);
+
+    boardCanvas.TextAlignment(Component.ALIGNMENT_CENTER);
+    boardCanvas.FontSize(titleSize);
+    boardCanvas.PaintColor(highScoreTitleColor);
+    boardCanvas.DrawText("HIGH SCORES", Math.round(canvasWidth / 2f),
+        Math.round(top + titleSize + 17f));
+
+    float textSize = Math.max(14f, Math.min(22f, rowHeight * 0.52f));
+    float textLeft = left + horizontalPadding;
+    float textRight = left + panelWidth - horizontalPadding;
+    for (int i = 0; i < rowsToShow; i++) {
+      float rowTop = top + headerHeight + i * rowHeight;
+      int value = highScores.get(i);
+      if (highlightedHighScore >= 0 && value == highlightedHighScore) {
+        drawRoundedRect(textLeft - 5f, rowTop + 1f, textRight + 5f,
+            rowTop + rowHeight - 2f, 7f, highScoreHighlightColor);
+        highlightedHighScore = -1; // Highlight only the first matching entry.
+      }
+      boardCanvas.FontSize(textSize);
+      boardCanvas.PaintColor(highScoreTextColor);
+      boardCanvas.TextAlignment(Component.ALIGNMENT_NORMAL);
+      boardCanvas.DrawText((i + 1) + ".", Math.round(textLeft),
+          Math.round(rowTop + rowHeight * 0.68f));
+      boardCanvas.TextAlignment(Component.ALIGNMENT_RIGHT);
+      boardCanvas.DrawText(String.valueOf(value), Math.round(textRight),
+          Math.round(rowTop + rowHeight * 0.68f));
+    }
+    boardCanvas.TextAlignment(Component.ALIGNMENT_CENTER);
   }
 
   /** Draws a rounded rectangle using Canvas primitives supported by App Inventor. */
