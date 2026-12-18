@@ -12,6 +12,7 @@ import com.google.appinventor.components.annotations.SimpleEvent;
 import com.google.appinventor.components.annotations.SimpleFunction;
 import com.google.appinventor.components.runtime.AndroidNonvisibleComponent;
 import com.google.appinventor.components.runtime.Canvas;
+import com.google.appinventor.components.runtime.TinyDB;
 import com.google.appinventor.components.runtime.Component;
 import com.google.appinventor.components.runtime.ComponentContainer;
 import com.google.appinventor.components.runtime.EventDispatcher;
@@ -20,6 +21,7 @@ import com.google.appinventor.components.runtime.util.YailList;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -414,6 +416,59 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   @SimpleEvent(description = "Evento generato dopo l'inizializzazione o una mossa.")
   public void Updated(YailList cells, int currentScore, boolean ended, boolean victory) {
     EventDispatcher.dispatchEvent(this, "Updated", cells, currentScore, ended, victory);
+  }
+
+  /** Adds a score to a TinyDB-backed descending leaderboard and returns it. */
+  @SimpleFunction(description = "Aggiunge il punteggio alla classifica TinyDB, la ordina dal più alto e mantiene il numero massimo di record. Restituisce la lista aggiornata.")
+  public YailList AddHighScore(TinyDB database, int newScore, String tag, int maxEntries) {
+    if (database == null) return YailList.makeEmptyList();
+    String key = highScoreTag(tag);
+    List<Integer> scores = readHighScores(database, key);
+    if (newScore >= 0) scores.add(newScore);
+    Collections.sort(scores, Collections.reverseOrder());
+    int limit = Math.max(1, Math.min(100, maxEntries));
+    while (scores.size() > limit) scores.remove(scores.size() - 1);
+    YailList result = YailList.makeList(scores);
+    database.StoreValue(key, result);
+    return result;
+  }
+
+  /** Reads and returns the TinyDB-backed leaderboard in descending order. */
+  @SimpleFunction(description = "Legge la classifica da TinyDB e restituisce i punteggi ordinati dal più alto.")
+  public YailList GetHighScores(TinyDB database, String tag) {
+    if (database == null) return YailList.makeEmptyList();
+    List<Integer> scores = readHighScores(database, highScoreTag(tag));
+    Collections.sort(scores, Collections.reverseOrder());
+    return YailList.makeList(scores);
+  }
+
+  /** Clears only the selected leaderboard tag in TinyDB. */
+  @SimpleFunction(description = "Cancella la classifica associata al tag indicato in TinyDB.")
+  public void ClearHighScores(TinyDB database, String tag) {
+    if (database != null) database.ClearTag(highScoreTag(tag));
+  }
+
+  private String highScoreTag(String tag) {
+    return tag == null || tag.trim().length() == 0 ? "2048_HighScores" : tag.trim();
+  }
+
+  private List<Integer> readHighScores(TinyDB database, String tag) {
+    List<Integer> scores = new ArrayList<>();
+    Object stored = database.GetValue(tag, YailList.makeEmptyList());
+    if (stored instanceof YailList) {
+      YailList values = (YailList) stored;
+      for (int i = 0; i < values.size(); i++) {
+        Object value = values.get(i);
+        try {
+          int score = value instanceof Number
+              ? ((Number) value).intValue() : Integer.parseInt(String.valueOf(value));
+          if (score >= 0) scores.add(score);
+        } catch (NumberFormatException ignored) {
+          // Ignore malformed entries while preserving valid scores.
+        }
+      }
+    }
+    return scores;
   }
 
   private void drawBoardInternal() {
