@@ -540,16 +540,23 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
     drawRect(0f, 0f, canvasWidth, canvasHeight, highScoreOverlayColor);
 
     float panelWidth = Math.min(canvasWidth * 0.90f, 420f);
-    float panelMaxHeight = canvasHeight * 0.90f;
-    float horizontalPadding = Math.max(12f, panelWidth * 0.08f);
-    float titleSize = Math.max(18f, Math.min(30f, canvasHeight * 0.055f));
-    float rowHeight = Math.max(25f, Math.min(42f, canvasHeight * 0.065f));
-    float headerHeight = Math.max(62f, titleSize * 2.2f);
-    float footerPadding = 16f;
+    float panelMaxHeight = canvasHeight * 0.94f;
+    float horizontalPadding = Math.max(10f, panelWidth * 0.07f);
+    float titleSize = Math.max(14f, Math.min(28f, canvasHeight * 0.05f));
+    float preferredRowHeight = Math.max(22f, Math.min(40f, canvasHeight * 0.06f));
+    float headerHeight = Math.max(42f, titleSize * 1.9f);
+    float footerPadding = 8f;
+
+    // Fit the complete supplied list into the available panel height.
+    // The previous fixed minimum row height could silently omit valid scores
+    // on short Canvas layouts (for example, the third score in a 3-item list).
     int rowsToShow = highScores.size();
-    int maxRows = Math.max(0, (int) Math.floor((panelMaxHeight - headerHeight - footerPadding) / rowHeight));
-    rowsToShow = Math.min(rowsToShow, maxRows);
-    float panelHeight = Math.min(panelMaxHeight, headerHeight + rowsToShow * rowHeight + footerPadding);
+    float availableRowsHeight = Math.max(0f,
+        panelMaxHeight - headerHeight - footerPadding);
+    float rowHeight = rowsToShow == 0 ? preferredRowHeight
+        : Math.min(preferredRowHeight, availableRowsHeight / rowsToShow);
+    float panelHeight = Math.min(panelMaxHeight,
+        headerHeight + rowsToShow * rowHeight + footerPadding);
     panelHeight = Math.max(Math.min(panelMaxHeight, headerHeight + footerPadding), panelHeight);
 
     float left = (canvasWidth - panelWidth) / 2f;
@@ -561,9 +568,9 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
     boardCanvas.FontSize(titleSize);
     boardCanvas.PaintColor(highScoreTitleColor);
     boardCanvas.DrawText("HIGH SCORES", Math.round(canvasWidth / 2f),
-        Math.round(top + titleSize + 17f));
+        Math.round(top + titleSize + 10f));
 
-    float textSize = Math.max(14f, Math.min(22f, rowHeight * 0.52f));
+    float textSize = Math.max(9f, Math.min(22f, rowHeight * 0.52f));
     float textLeft = left + horizontalPadding;
     float textRight = left + panelWidth - horizontalPadding;
     boolean highlightPending = highlightedHighScore >= 0;
