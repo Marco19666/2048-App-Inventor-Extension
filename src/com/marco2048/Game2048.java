@@ -63,6 +63,7 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   private float downX;
   private float downY;
   private boolean swipeHandled;
+  private boolean gestureActive;
   private float boardLeft;
   private float boardTop;
   private float boardSide;
@@ -264,29 +265,51 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
         float x = event.getX() / density;
         float y = event.getY() / density;
 
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+          // A gesture starts with one pointer. Coordinates and cellSide are in dp.
           downX = x;
           downY = y;
           swipeHandled = false;
+          gestureActive = true;
           return false;
         }
 
-        if (event.getActionMasked() == MotionEvent.ACTION_UP && !swipeHandled) {
+        // A second finger makes the gesture ambiguous; do not turn it into a move.
+        if (action == MotionEvent.ACTION_POINTER_DOWN
+            || action == MotionEvent.ACTION_POINTER_UP
+            || action == MotionEvent.ACTION_CANCEL) {
+          gestureActive = false;
+          swipeHandled = true;
+          return false;
+        }
+
+        if (action == MotionEvent.ACTION_UP) {
+          if (!gestureActive || swipeHandled) {
+            gestureActive = false;
+            return false;
+          }
+
           float dx = x - downX;
           float dy = y - downY;
-          float threshold = Math.max(24f, cellSide * 0.12f);
-          if (Math.max(Math.abs(dx), Math.abs(dy)) >= threshold) {
-            swipeHandled = true;
-            if (Math.abs(dx) > Math.abs(dy)) {
-              Move(dx > 0 ? "RIGHT" : "LEFT");
-            } else {
-              Move(dy > 0 ? "DOWN" : "UP");
-            }
-            return true;
-          }
-        }
-        if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+          // Scale the threshold with the rendered cell size, but keep it usable
+          // on both small and large canvases.
+          float threshold = Math.max(12f, Math.min(32f, cellSide * 0.18f));
+          float absX = Math.abs(dx);
+          float absY = Math.abs(dy);
+          gestureActive = false;
           swipeHandled = true;
+
+          if (Math.max(absX, absY) < threshold) return false;
+
+          // Resolve diagonal drags by their dominant axis. Move remains the
+          // single game-engine entry point for both blocks and touch gestures.
+          if (absX >= absY) {
+            Move(dx > 0 ? "RIGHT" : "LEFT");
+          } else {
+            Move(dy > 0 ? "DOWN" : "UP");
+          }
+          return true;
         }
         return false;
       }
