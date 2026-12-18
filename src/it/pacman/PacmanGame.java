@@ -73,6 +73,12 @@ public class PacmanGame extends AndroidViewComponent {
         return view.getScore();
     }
 
+    @SimpleFunction(description = "Restituisce le vite rimaste.")
+    public int GetLives() { return view.getLives(); }
+
+    @SimpleFunction(description = "Restituisce il livello corrente.")
+    public int GetLevel() { return view.getLevel(); }
+
     @SimpleFunction(description = "Restituisce true se la partita e attiva e non in pausa.")
     public boolean IsRunning() {
         return view.isRunning();
@@ -88,9 +94,24 @@ public class PacmanGame extends AndroidViewComponent {
         EventDispatcher.dispatchEvent(this, "GameOver", finalScore);
     }
 
-    @SimpleEvent(description = "Si attiva quando tutti i puntini sono stati raccolti.")
+    @SimpleEvent(description = "Si attiva quando tutti i puntini del livello sono stati raccolti.")
     public void Victory(int finalScore) {
         EventDispatcher.dispatchEvent(this, "Victory", finalScore);
+    }
+
+    @SimpleEvent(description = "Si attiva quando cambiano le vite.")
+    public void LivesChanged(int lives) {
+        EventDispatcher.dispatchEvent(this, "LivesChanged", lives);
+    }
+
+    @SimpleEvent(description = "Si attiva quando inizia un nuovo livello.")
+    public void LevelChanged(int level) {
+        EventDispatcher.dispatchEvent(this, "LevelChanged", level);
+    }
+
+    @SimpleEvent(description = "Si attiva quando viene raccolto il cuore bonus.")
+    public void BonusCollected(int lives) {
+        EventDispatcher.dispatchEvent(this, "BonusCollected", lives);
     }
 
     private class PacmanView extends View {
@@ -116,6 +137,8 @@ public class PacmanGame extends AndroidViewComponent {
         private int pacDir = 1, nextDir = 1;
         private int ghostR = 1, ghostC = 1, ghostDir = 1;
         private int score = 0, pelletsLeft = 0, tickMillis = 260;
+        private int lives = 3, level = 1;
+        private int heartR = -1, heartC = -1;
         private boolean running = false, paused = false, mouthOpen = true;
         private float downX, downY;
 
@@ -154,6 +177,10 @@ public class PacmanGame extends AndroidViewComponent {
         void resetGame() {
             handler.removeCallbacks(tick);
             score = 0;
+            lives = 3;
+            level = 1;
+            tickMillis = 260;
+            heartR = -1; heartC = -1;
             pelletsLeft = 0;
             for (int r = 0; r < rows; r++) {
                 for (int c = 0; c < cols; c++) {
@@ -163,7 +190,10 @@ public class PacmanGame extends AndroidViewComponent {
             }
             pacR = 5; pacC = 5; pacDir = 1; nextDir = 1;
             ghostR = 1; ghostC = 1; ghostDir = 1;
+            placeBonusHeart();
             mouthOpen = true; paused = false; running = false;
+            LivesChanged(lives);
+            LevelChanged(level);
             invalidate();
         }
 
@@ -195,7 +225,40 @@ public class PacmanGame extends AndroidViewComponent {
         }
 
         int getScore() { return score; }
+        int getLives() { return lives; }
+        int getLevel() { return level; }
         boolean isRunning() { return running && !paused; }
+
+        private void placeBonusHeart() {
+            heartR = 3; heartC = 5;
+            if (map[heartR][heartC] == 2) { map[heartR][heartC] = 0; pelletsLeft--; }
+            if (map[heartR][heartC] == 1) { heartR = -1; heartC = -1; }
+        }
+
+        private void loseLife() {
+            lives--;
+            LivesChanged(lives);
+            if (lives <= 0) { finishGame(false); return; }
+            pacR = 5; pacC = 5; pacDir = 1; nextDir = 1;
+            ghostR = 1; ghostC = 1; ghostDir = 1;
+        }
+
+        private void nextLevel() {
+            Victory(score);
+            level++;
+            tickMillis = Math.max(90, tickMillis - 18);
+            pelletsLeft = 0;
+            for (int r = 0; r < rows; r++) {
+                for (int c = 0; c < cols; c++) {
+                    map[r][c] = initialMap[r][c];
+                    if (map[r][c] == 2) pelletsLeft++;
+                }
+            }
+            pacR = 5; pacC = 5; pacDir = 1; nextDir = 1;
+            ghostR = 1; ghostC = 1; ghostDir = 1;
+            placeBonusHeart();
+            LevelChanged(level);
+        }
 
         private int[] delta(int direction) {
             switch (direction) {
@@ -233,8 +296,15 @@ public class PacmanGame extends AndroidViewComponent {
 
             // Una collisione non puo essere trasformata in vittoria raccogliendo l'ultimo pellet.
             if (pacR == ghostR && pacC == ghostC) {
-                finishGame(false);
-                return;
+                loseLife();
+                if (lives <= 0) return;
+            }
+
+            if (pacR == heartR && pacC == heartC) {
+                heartR = -1; heartC = -1;
+                if (lives < 3) lives++;
+                LivesChanged(lives);
+                BonusCollected(lives);
             }
 
             if (map[pacR][pacC] == 2) {
@@ -243,13 +313,12 @@ public class PacmanGame extends AndroidViewComponent {
                 pelletsLeft--;
                 ScoreChanged(score);
                 if (pelletsLeft <= 0) {
-                    finishGame(true);
-                    return;
+                    nextLevel();
                 }
             }
 
             moveGhost();
-            if (pacR == ghostR && pacC == ghostC) finishGame(false);
+            if (pacR == ghostR && pacC == ghostC) loseLife();
         }
 
         private void moveGhost() {
@@ -311,6 +380,12 @@ public class PacmanGame extends AndroidViewComponent {
             float offsetX = (getWidth() - cell * cols) / 2f;
             float offsetY = (getHeight() - cell * rows) / 2f;
 
+            // HUD: livello, punteggio e vite.
+            paintEye.setTextSize(Math.max(14f, cell * 0.48f));
+            paintEye.setTextAlign(Paint.Align.LEFT);
+            canvas.drawText("Livello " + level + "   Punti " + score + "   Vite " + lives,
+                offsetX + cell * 0.15f, Math.max(cell * 0.6f, offsetY - cell * 0.12f), paintEye);
+
             for (int r = 0; r < rows; r++) {
                 for (int c = 0; c < cols; c++) {
                     float left = offsetX + c * cell;
@@ -319,6 +394,11 @@ public class PacmanGame extends AndroidViewComponent {
                         canvas.drawRect(left + 1, top + 1, left + cell - 1, top + cell - 1, paintWall);
                     } else if (map[r][c] == 2) {
                         canvas.drawCircle(left + cell / 2f, top + cell / 2f, cell * 0.14f, paintPellet);
+                    }
+                    if (r == heartR && c == heartC) {
+                        paintPac.setColor(Color.MAGENTA);
+                        canvas.drawCircle(left + cell / 2f, top + cell / 2f, cell * 0.27f, paintPac);
+                        paintPac.setColor(Color.YELLOW);
                     }
                 }
             }
