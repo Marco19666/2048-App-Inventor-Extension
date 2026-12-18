@@ -580,7 +580,7 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
       boardCanvas.TextAlignment(Component.ALIGNMENT_NORMAL);
       boardCanvas.DrawText((i + 1) + ".", Math.round(textLeft),
           Math.round(rowTop + rowHeight * 0.68f));
-      boardCanvas.TextAlignment(Component.ALIGNMENT_RIGHT);
+      boardCanvas.TextAlignment(Component.ALIGNMENT_OPPOSITE);
       boardCanvas.DrawText(String.valueOf(value), Math.round(textRight),
           Math.round(rowTop + rowHeight * 0.68f));
     }
