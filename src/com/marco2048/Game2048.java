@@ -566,13 +566,14 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
     float textSize = Math.max(14f, Math.min(22f, rowHeight * 0.52f));
     float textLeft = left + horizontalPadding;
     float textRight = left + panelWidth - horizontalPadding;
+    boolean highlightPending = highlightedHighScore >= 0;
     for (int i = 0; i < rowsToShow; i++) {
       float rowTop = top + headerHeight + i * rowHeight;
       int value = highScores.get(i);
-      if (highlightedHighScore >= 0 && value == highlightedHighScore) {
+      if (highlightPending && value == highlightedHighScore) {
         drawRoundedRect(textLeft - 5f, rowTop + 1f, textRight + 5f,
             rowTop + rowHeight - 2f, 7f, highScoreHighlightColor);
-        highlightedHighScore = -1; // Highlight only the first matching entry.
+        highlightPending = false; // Highlight only the first matching entry.
       }
       boardCanvas.FontSize(textSize);
       boardCanvas.PaintColor(highScoreTextColor);
