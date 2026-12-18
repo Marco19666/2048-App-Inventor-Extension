@@ -436,7 +436,7 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
     highScores.clear();
     if (scores != null) {
       for (int i = 0; i < scores.size(); i++) {
-        Object value = scores.get(i);
+        Object value = scores.getObject(i);
         try {
           int parsed = value instanceof Number
               ? ((Number) value).intValue() : Integer.parseInt(String.valueOf(value));
