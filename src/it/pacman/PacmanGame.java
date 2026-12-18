@@ -10,6 +10,7 @@ import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
 
+import com.google.appinventor.components.annotations.Extension;
 import com.google.appinventor.components.annotations.DesignerComponent;
 import com.google.appinventor.components.annotations.SimpleEvent;
 import com.google.appinventor.components.annotations.SimpleFunction;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+@Extension(description = "Pac-Man nativo con controlli touch, punteggio e fantasma.")
 @DesignerComponent(
     version = 2,
     description = "Gioco Pac-Man nativo su Canvas Android, con comandi touch e fantasma corretto.",
