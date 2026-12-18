@@ -61,6 +61,7 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   private int highScoreTextColor = Color.rgb(119, 110, 101);
   private int highScoreTitleColor = Color.rgb(60, 58, 50);
   private int highScoreHighlightColor = Color.rgb(255, 209, 102);
+  private float highScoreFontSize = 18f;
 
   private final int[][] grid = new int[SIZE][SIZE];
   private final Random random = new Random();
@@ -479,6 +480,16 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
   @SimpleProperty(description = "Colore del testo della classifica.")
   public void HighScoreTextColor(int color) { highScoreTextColor = color; drawBoardInternal(); }
 
+  @SimpleProperty(description = "Dimensione corrente del carattere delle righe High Score.")
+  public float HighScoreFontSize() { return highScoreFontSize; }
+
+  @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_FLOAT, defaultValue = "18")
+  @SimpleProperty(description = "Dimensione base in dp del carattere dei punteggi nella classifica; viene adattata automaticamente se lo spazio è ridotto.")
+  public void HighScoreFontSize(float value) {
+    highScoreFontSize = Math.max(8f, Math.min(36f, value));
+    drawBoardInternal();
+  }
+
   @SimpleProperty(description = "Colore del titolo High Score.")
   public int HighScoreTitleColor() { return highScoreTitleColor; }
 
@@ -570,7 +581,7 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
     boardCanvas.DrawText("HIGH SCORES", Math.round(canvasWidth / 2f),
         Math.round(top + titleSize + 10f));
 
-    float textSize = Math.max(9f, Math.min(22f, rowHeight * 0.52f));
+    float textSize = Math.max(8f, Math.min(highScoreFontSize, rowHeight * 0.65f));
     float textLeft = left + horizontalPadding;
     float textRight = left + panelWidth - horizontalPadding;
     boolean highlightPending = highlightedHighScore >= 0;
