@@ -53,6 +53,11 @@ public class PacmanGame extends AndroidViewComponent {
         view.startLoop();
     }
 
+    @SimpleFunction(description = "Avvia il livello successivo dopo l'evento LevelCompleted.")
+    public void StartNextLevel() {
+        view.startNextLevel();
+    }
+
     @SimpleFunction(description = "Mette in pausa o riprende la partita.")
     public void TogglePause() {
         view.togglePause();
@@ -94,7 +99,12 @@ public class PacmanGame extends AndroidViewComponent {
         EventDispatcher.dispatchEvent(this, "GameOver", finalScore);
     }
 
-    @SimpleEvent(description = "Si attiva quando tutti i puntini del livello sono stati raccolti.")
+    @SimpleEvent(description = "Si attiva quando tutti i puntini del livello sono stati raccolti. Usa StartNextLevel per continuare.")
+    public void LevelCompleted(int completedLevel) {
+        EventDispatcher.dispatchEvent(this, "LevelCompleted", completedLevel);
+    }
+
+    @SimpleEvent(description = "Si attiva quando tutti i puntini del livello sono stati raccolti (evento compatibile).")
     public void Victory(int finalScore) {
         EventDispatcher.dispatchEvent(this, "Victory", finalScore);
     }
@@ -139,7 +149,7 @@ public class PacmanGame extends AndroidViewComponent {
         private int score = 0, pelletsLeft = 0, tickMillis = 260;
         private int lives = 3, level = 1;
         private int heartR = -1, heartC = -1;
-        private boolean running = false, paused = false, mouthOpen = true;
+        private boolean running = false, paused = false, mouthOpen = true, awaitingNextLevel = false;
         private float downX, downY;
 
         private final Paint paintWall = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -191,7 +201,7 @@ public class PacmanGame extends AndroidViewComponent {
             pacR = 5; pacC = 5; pacDir = 1; nextDir = 1;
             ghostR = 1; ghostC = 1; ghostDir = 1;
             placeBonusHeart();
-            mouthOpen = true; paused = false; running = false;
+            mouthOpen = true; paused = false; running = false; awaitingNextLevel = false;
             LivesChanged(lives);
             LevelChanged(level);
             invalidate();
@@ -243,8 +253,19 @@ public class PacmanGame extends AndroidViewComponent {
             ghostR = 1; ghostC = 1; ghostDir = 1;
         }
 
-        private void nextLevel() {
+        private void completeLevel() {
+            if (awaitingNextLevel || !running) return;
+            running = false;
+            paused = false;
+            awaitingNextLevel = true;
+            handler.removeCallbacks(tick);
+            LevelCompleted(level);
             Victory(score);
+            invalidate();
+        }
+
+        void startNextLevel() {
+            if (!awaitingNextLevel) return;
             level++;
             tickMillis = Math.max(90, tickMillis - 18);
             pelletsLeft = 0;
@@ -257,7 +278,13 @@ public class PacmanGame extends AndroidViewComponent {
             pacR = 5; pacC = 5; pacDir = 1; nextDir = 1;
             ghostR = 1; ghostC = 1; ghostDir = 1;
             placeBonusHeart();
+            awaitingNextLevel = false;
             LevelChanged(level);
+            running = true;
+            paused = false;
+            handler.removeCallbacks(tick);
+            handler.post(tick);
+            invalidate();
         }
 
         private int[] delta(int direction) {
@@ -313,7 +340,7 @@ public class PacmanGame extends AndroidViewComponent {
                 pelletsLeft--;
                 ScoreChanged(score);
                 if (pelletsLeft <= 0) {
-                    nextLevel();
+                    completeLevel();
                 }
             }
 
