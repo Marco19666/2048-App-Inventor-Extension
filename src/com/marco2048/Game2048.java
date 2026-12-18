@@ -20,6 +20,7 @@ import com.google.appinventor.components.runtime.util.YailList;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -447,6 +448,8 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
         }
       }
     }
+    // Always normalize the leaderboard, regardless of the order supplied by blocks.
+    Collections.sort(highScores, Collections.reverseOrder());
     highlightedHighScore = highlightedScore;
     highScoresVisible = true;
     drawBoardInternal();
@@ -554,7 +557,9 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
     float panelMaxHeight = canvasHeight * 0.94f;
     float horizontalPadding = Math.max(10f, panelWidth * 0.07f);
     float titleSize = Math.max(14f, Math.min(28f, canvasHeight * 0.05f));
-    float preferredRowHeight = Math.max(22f, Math.min(40f, canvasHeight * 0.06f));
+    // Give the configured font size room to affect the visible row height.
+    float preferredRowHeight = Math.max(22f,
+        Math.min(Math.max(40f, highScoreFontSize * 1.35f), canvasHeight * 0.08f));
     float headerHeight = Math.max(42f, titleSize * 1.9f);
     float footerPadding = 8f;
 
@@ -581,7 +586,9 @@ public class Game2048 extends AndroidNonvisibleComponent implements Component, O
     boardCanvas.DrawText("HIGH SCORES", Math.round(canvasWidth / 2f),
         Math.round(top + titleSize + 10f));
 
-    float textSize = Math.max(8f, Math.min(highScoreFontSize, rowHeight * 0.65f));
+    // Respect the Designer font size whenever the available row height permits it.
+    // On compact canvases or very long lists, scale down only as much as needed.
+    float textSize = Math.max(8f, Math.min(highScoreFontSize, rowHeight * 0.78f));
     float textLeft = left + horizontalPadding;
     float textRight = left + panelWidth - horizontalPadding;
     boolean highlightPending = highlightedHighScore >= 0;
